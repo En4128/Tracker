@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Office Work Tracker</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/utils.js"></script>
+  <script defer src="js/csv.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/meetings.js"></script>
+  <script defer src="js/worklog.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <!-- Global Toast / Error Alerts -->
+  <div id="global-alerts" class="alerts-container" aria-live="polite"></div>
+
+  <!-- =======================================================================
+       PAGE 0: LOGIN / AUTH VIEW
+       ======================================================================= -->
+  <main id="auth-view" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1>Office Work Tracker</h1>
+        <p class="muted">Personal Meeting &amp; Working Time Log</p>
+      </div>
+
+      <div id="auth-inline-error" class="alert alert-error hidden" role="alert"></div>
+
+      <!-- Sign In Panel -->
+      <section id="auth-panel-signin">
+        <form id="form-signin" class="stack-form" novalidate>
+          <div class="field">
+            <label for="signin-email">Email</label>
+            <input id="signin-email" type="email" autocomplete="email" required placeholder="you@example.com" />
+          </div>
+          <div class="field">
+            <label for="signin-password">Password</label>
+            <input id="signin-password" type="password" autocomplete="current-password" required placeholder="••••••••" />
+          </div>
+          <button id="btn-signin" type="submit" class="btn btn-primary btn-full">Sign In</button>
+        </form>
+        <div class="auth-links">
+          <a href="#" id="link-to-signup">First-time setup? Sign Up</a>
+          <a href="#" id="link-to-forgot">Forgot Password?</a>
+        </div>
+      </section>
+
+      <!-- Sign Up Panel -->
+      <section id="auth-panel-signup" class="hidden">
+        <h2 class="auth-subtitle">Create Personal Account</h2>
+        <form id="form-signup" class="stack-form" novalidate>
+          <div class="field">
+            <label for="signup-email">Email</label>
+            <input id="signup-email" type="email" autocomplete="email" required placeholder="you@example.com" />
+          </div>
+          <div class="field">
+            <label for="signup-password">Password (min 6 chars)</label>
+            <input id="signup-password" type="password" autocomplete="new-password" required placeholder="••••••••" />
+          </div>
+          <div class="field">
+            <label for="signup-confirm">Confirm Password</label>
+            <input id="signup-confirm" type="password" autocomplete="new-password" required placeholder="••••••••" />
+          </div>
+          <button id="btn-signup" type="submit" class="btn btn-primary btn-full">Create Account</button>
+        </form>
+        <div class="auth-links">
+          <a href="#" id="link-signup-to-signin">Back to Sign In</a>
+        </div>
+      </section>
+
+      <!-- Forgot Password Panel -->
+      <section id="auth-panel-forgot" class="hidden">
+        <h2 class="auth-subtitle">Reset Password</h2>
+        <p class="muted small">Enter your email and Supabase will send a password reset link.</p>
+        <form id="form-forgot" class="stack-form" novalidate>
+          <div class="field">
+            <label for="forgot-email">Email</label>
+            <input id="forgot-email" type="email" autocomplete="email" required placeholder="you@example.com" />
+          </div>
+          <button id="btn-forgot" type="submit" class="btn btn-primary btn-full">Send Reset Link</button>
+        </form>
+        <div class="auth-links">
+          <a href="#" id="link-forgot-to-signin">Back to Sign In</a>
+        </div>
+      </section>
+
+      <!-- Password Recovery Panel -->
+      <section id="auth-panel-recovery" class="hidden">
+        <h2 class="auth-subtitle">Set New Password</h2>
+        <form id="form-recovery" class="stack-form" novalidate>
+          <div class="field">
+            <label for="recovery-password">New Password (min 6 chars)</label>
+            <input id="recovery-password" type="password" autocomplete="new-password" required placeholder="••••••••" />
+          </div>
+          <div class="field">
+            <label for="recovery-confirm">Confirm New Password</label>
+            <input id="recovery-confirm" type="password" autocomplete="new-password" required placeholder="••••••••" />
+          </div>
+          <button id="btn-recovery" type="submit" class="btn btn-primary btn-full">Update Password</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <!-- =======================================================================
+       APP SHELL (AUTHENTICATED)
+       ======================================================================= -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="navbar">
+      <div class="navbar-inner">
+        <div class="navbar-brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>Office Work Tracker</span>
+        </div>
+        <nav class="navbar-tabs" aria-label="Main navigation">
+          <button type="button" class="nav-tab active" data-tab="meetings">Meeting Tracker</button>
+          <button type="button" class="nav-tab" data-tab="worklog">Working Time Tracker</button>
+        </nav>
+        <div class="navbar-actions">
+          <span id="nav-user-email" class="user-email muted"></span>
+          <button id="btn-logout" type="button" class="btn btn-outline btn-sm">Log Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- ===================================================================
+           PAGE 1: MEETING TRACKER
+           =================================================================== -->
+      <section id="page-meetings" class="page-section">
+        <div class="page-header">
+          <div>
+            <h2>Meeting Tracker</h2>
+            <p class="muted small">Log meetings, discussions, migrations, and documentation time.</p>
+          </div>
+        </div>
+
+        <!-- Entry Form -->
+        <div class="card">
+          <h3 class="card-title">Log Activity</h3>
+          <form id="meeting-form" class="grid-form" novalidate>
+            <div class="field">
+              <label for="m-date">Date</label>
+              <input id="m-date" type="date" required />
+            </div>
+
+            <div class="field">
+              <label for="m-activity-type">Activity Type</label>
+              <select id="m-activity-type" required></select>
+            </div>
+
+            <div id="m-new-type-wrap" class="field hidden">
+              <label for="m-new-type-input">New Activity Type</label>
+              <div class="inline-input-group">
+                <input id="m-new-type-input" type="text" placeholder="e.g. Code Review" />
+                <button id="m-add-type-btn" type="button" class="btn btn-secondary btn-sm">Add</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="m-start-time">Start Time</label>
+              <input id="m-start-time" type="time" required />
+            </div>
+
+            <div class="field">
+              <label for="m-end-time">End Time</label>
+              <input id="m-end-time" type="time" required />
+            </div>
+
+            <div class="field">
+              <label>Computed Duration</label>
+              <div id="m-duration-preview" class="readonly-pill">—</div>
+            </div>
+
+            <div class="field field-span-2">
+              <label for="m-description">Description</label>
+              <input id="m-description" type="text" placeholder="Brief notes on what was covered" />
+            </div>
+
+            <div class="form-actions field-span-full">
+              <div id="m-form-error" class="inline-error hidden" role="alert"></div>
+              <button id="m-submit-btn" type="submit" class="btn btn-primary">Add Entry</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Summaries: Daily & Weekly -->
+        <div class="summary-grid">
+          <div class="card">
+            <div class="card-header-row">
+              <h3 class="card-title">Daily Summary</h3>
+              <input id="m-daily-date" type="date" class="compact-input" aria-label="Daily summary date" />
+            </div>
+            <div id="m-daily-summary" class="summary-body"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header-row">
+              <h3 class="card-title">Weekly Summary (Mon–Sun)</h3>
+              <input id="m-weekly-date" type="date" class="compact-input" aria-label="Pick any date in target week" />
+            </div>
+            <div id="m-weekly-range-label" class="muted small mb-sm"></div>
+            <div id="m-weekly-summary" class="summary-body"></div>
+          </div>
+        </div>
+
+        <!-- Log Table + Filter/Sort + CSV -->
+        <div class="card">
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <label class="inline-label">
+                <span>Filter Type</span>
+                <select id="m-filter-type" class="compact-input">
+                  <option value="ALL">All Types</option>
+                </select>
+              </label>
+              <label class="inline-label">
+                <span>From</span>
+                <input id="m-filter-from" type="date" class="compact-input" />
+              </label>
+              <label class="inline-label">
+                <span>To</span>
+                <input id="m-filter-to" type="date" class="compact-input" />
+              </label>
+              <button id="m-filter-clear" type="button" class="btn btn-ghost btn-sm">Clear</button>
+            </div>
+            <div class="toolbar-group">
+              <div class="export-group">
+                <select id="m-export-format" class="compact-input" aria-label="Meetings export format">
+                  <option value="csv">CSV (.csv)</option>
+                  <option value="xlsx">Excel (.xlsx)</option>
+                  <option value="pdf">PDF (.pdf)</option>
+                </select>
+                <button id="m-export-btn" type="button" class="btn btn-outline btn-sm">Export</button>
+              </div>
+              <label class="btn btn-outline btn-sm file-btn">
+                Import (CSV / Excel / PDF)
+                <input id="m-import-file" type="file" accept=".csv,.xlsx,.xls,.pdf,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="sr-only" />
+              </label>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>
+                    <button type="button" class="sort-btn" data-sort="date">
+                      Date <span class="sort-indicator" id="m-sort-date">↓</span>
+                    </button>
+                  </th>
+                  <th>
+                    <button type="button" class="sort-btn" data-sort="activity_type">
+                      Activity Type <span class="sort-indicator" id="m-sort-activity_type"></span>
+                    </button>
+                  </th>
+                  <th>Description</th>
+                  <th>Start</th>
+                  <th>End</th>
+                  <th>Duration</th>
+                  <th class="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="m-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           PAGE 2: WORKING TIME TRACKER
+           =================================================================== -->
+      <section id="page-worklog" class="page-section hidden">
+        <div class="page-header">
+          <div>
+            <h2>Working Time Tracker</h2>
+            <p class="muted small">Track daily check-in/out, breaks, net hours, and task status.</p>
+          </div>
+        </div>
+
+        <!-- Entry Form -->
+        <div class="card">
+          <h3 class="card-title">Log Work Entry</h3>
+          <form id="worklog-form" class="grid-form" novalidate>
+            <div class="field">
+              <label for="w-date">Date</label>
+              <input id="w-date" type="date" required />
+            </div>
+
+            <div class="field">
+              <label>Day (Auto)</label>
+              <div id="w-day-preview" class="readonly-pill">—</div>
+            </div>
+
+            <div class="field">
+              <label for="w-location">Location</label>
+              <select id="w-location" required>
+                <option value="Office">Office</option>
+                <option value="WFH">WFH</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="w-check-in">Check In</label>
+              <input id="w-check-in" type="time" required />
+            </div>
+
+            <div class="field">
+              <label for="w-check-out">Check Out</label>
+              <input id="w-check-out" type="time" required />
+            </div>
+
+            <div class="field">
+              <label for="w-break-mins">Break (minutes)</label>
+              <input id="w-break-mins" type="number" min="0" step="1" value="0" required />
+            </div>
+
+            <div class="field">
+              <label>Total Hrs (Auto)</label>
+              <div id="w-total-hrs-preview" class="readonly-pill">—</div>
+            </div>
+
+            <div class="field">
+              <label>Net Hrs (Auto)</label>
+              <div id="w-net-hrs-preview" class="readonly-pill">—</div>
+            </div>
+
+            <div class="field field-span-2">
+              <label for="w-task-title">Task Title</label>
+              <input id="w-task-title" type="text" required placeholder="Primary task or deliverable" />
+            </div>
+
+            <div class="field">
+              <label for="w-status">Status</label>
+              <select id="w-status" required>
+                <option value="Completed">Completed</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Pending">Pending</option>
+                <option value="Cancelled">Cancelled</option>
+                <option value="Deferred">Deferred</option>
+              </select>
+            </div>
+
+            <div class="field field-span-2">
+              <label for="w-description">Description</label>
+              <input id="w-description" type="text" placeholder="Details of work performed" />
+            </div>
+
+            <div class="field">
+              <label for="w-remarks">Remarks</label>
+              <input id="w-remarks" type="text" placeholder="Optional notes or blockers" />
+            </div>
+
+            <div class="form-actions field-span-full">
+              <div id="w-form-error" class="inline-error hidden" role="alert"></div>
+              <button id="w-submit-btn" type="submit" class="btn btn-primary">Add Work Log</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Log Table + Filters + CSV -->
+        <div class="card">
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <label class="inline-label">
+                <span>Location</span>
+                <select id="w-filter-location" class="compact-input">
+                  <option value="ALL">All</option>
+                  <option value="Office">Office</option>
+                  <option value="WFH">WFH</option>
+                </select>
+              </label>
+              <label class="inline-label">
+                <span>Status</span>
+                <select id="w-filter-status" class="compact-input">
+                  <option value="ALL">All</option>
+                  <option value="Completed">Completed</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Cancelled">Cancelled</option>
+                  <option value="Deferred">Deferred</option>
+                </select>
+              </label>
+            </div>
+            <div class="toolbar-group">
+              <div class="export-group">
+                <select id="w-export-format" class="compact-input" aria-label="Work log export format">
+                  <option value="csv">CSV (.csv)</option>
+                  <option value="xlsx">Excel (.xlsx)</option>
+                  <option value="pdf">PDF (.pdf)</option>
+                </select>
+                <button id="w-export-btn" type="button" class="btn btn-outline btn-sm">Export</button>
+              </div>
+              <label class="btn btn-outline btn-sm file-btn">
+                Import (CSV / Excel / PDF)
+                <input id="w-import-file" type="file" accept=".csv,.xlsx,.xls,.pdf,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="sr-only" />
+              </label>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>
+                    <button type="button" class="sort-btn" data-w-sort="date">
+                      Date <span class="sort-indicator" id="w-sort-date">↓</span>
+                    </button>
+                  </th>
+                  <th>Day</th>
+                  <th>Location</th>
+                  <th>Check In</th>
+                  <th>Check Out</th>
+                  <th>Break</th>
+                  <th>Total Hrs</th>
+                  <th>Net Hrs</th>
+                  <th>Task Title</th>
+                  <th>Description</th>
+                  <th>Status</th>
+                  <th>Remarks</th>
+                  <th class="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="w-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Auto-generated Weekly Summary -->
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <h3 class="card-title">Weekly Summary (Auto-Generated)</h3>
+              <p id="w-weekly-range-label" class="muted small"></p>
+            </div>
+            <input id="w-weekly-date" type="date" class="compact-input" aria-label="Select week date" />
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Day</th>
+                  <th>Date</th>
+                  <th>Office Net Hrs</th>
+                  <th>WFH Net Hrs</th>
+                  <th>Combined Total</th>
+                  <th>Total Break</th>
+                  <th>Tasks by Status</th>
+                </tr>
+              </thead>
+              <tbody id="w-weekly-body"></tbody>
+              <tfoot id="w-weekly-foot"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- Auto-generated Monthly Report -->
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <h3 class="card-title">Monthly Report (Auto-Generated)</h3>
+              <p class="muted small">KPI breakdown split by Office, WFH, and Combined.</p>
+            </div>
+            <input id="w-monthly-month" type="month" class="compact-input" aria-label="Select report month" />
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>KPI Metric</th>
+                  <th>Office</th>
+                  <th>WFH</th>
+                  <th>Combined</th>
+                </tr>
+              </thead>
+              <tbody id="w-monthly-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Confirmation Modal for Deletes -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-card">
+      <h3 id="confirm-modal-title">Confirm Delete</h3>
+      <p id="confirm-modal-message" class="muted"></p>
+      <div class="modal-actions">
+        <button id="confirm-modal-cancel" type="button" class="btn btn-outline">Cancel</button>
+        <button id="confirm-modal-ok" type="button" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

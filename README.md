@@ -1,0 +1,60 @@
+# Office Work Tracker
+
+Personal Office Work Tracker built with vanilla HTML, CSS, JavaScript, and Supabase (Postgres + Auth + JS SDK). No frameworks, no build step.
+
+## Features
+
+- **Authentication (Supabase Auth)**: Email + password Sign In, Sign Up, Forgot Password reset flow, persistent sessions across page reloads, and Log Out.
+- **Meeting Tracker**:
+  - Log meetings/activities with extensible `activity_type` dropdown ("Add new type").
+  - Client-side validation (`end_time > start_time`) and automatic `duration` calculation (stored in minutes).
+  - Sortable log table with inline Edit and Delete (with confirmation).
+  - Daily Summary panel + Weekly (Mon–Sun) horizontal bar breakdown.
+  - Export (CSV, Excel `.xlsx`, PDF) and Import (CSV, Excel `.xlsx`/`.xls`, PDF).
+- **Working Time Tracker**:
+  - Log daily work with `location` (`Office` / `WFH`), `check_in`, `check_out`, `break_minutes`, `task_title`, `description`, `status`, and `remarks`.
+  - Auto-computed read-only `day`, `total_hrs`, and `net_hrs`.
+  - Filterable by Location and Status, sortable by Date, with inline Edit and Delete (with confirmation).
+  - Auto-generated Weekly Summary (per-day Office/WFH/Combined net hours, breaks, task counts by status).
+  - Auto-generated Monthly Report KPI table (Days Logged, Total Net Hours, Tasks Completed, Tasks Pending, Total Break Hrs, Avg Net Hrs/Day split by Office / WFH / Combined).
+  - Export (CSV, Excel `.xlsx`, PDF) and Import (CSV, Excel `.xlsx`/`.xls`, PDF).
+- **UI**: Light & dark mode via `prefers-color-scheme`, responsive desktop & mobile layout.
+
+## Setup Instructions
+
+1. **Create a Supabase Project**:
+   - Go to [supabase.com](https://supabase.com) and create a new project.
+2. **Run the Database Schema**:
+   - Open the **SQL Editor** in your Supabase dashboard.
+   - Copy and run the contents of `supabase/schema.sql`.
+   - This creates the `meetings` and `work_log` tables and enables **Row Level Security (RLS)** so only the authenticated owner (`auth.uid() = user_id`) can read or write their rows.
+3. **Configure Credentials**:
+   - Copy `.env.example` to `.env` (or `js/config.example.js` to `js/config.js`) — both `.env` and `js/config.js` are gitignored so your project URL and key are never pushed to GitHub.
+   - Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` to your project's URL and `anon` public key (found in **Project Settings -> API**).
+   - Note: When using `.env` locally, serve with a server that allows reading `.env` (such as `python -m http.server 8080` or VS Code Live Server); some static servers like `npx serve` hide dotfiles by default, in which case use `js/config.js`.
+4. **Configure Auth Redirect URL (for Password Reset)**:
+   - In Supabase Dashboard -> **Authentication -> URL Configuration**, add your local URL (e.g. `http://localhost:5500` or `http://127.0.0.1:8080`) to **Redirect URLs**.
+5. **Run Locally**:
+   - Serve the folder with any static HTTP server, for example:
+     ```bash
+     npx serve .
+     # or
+     python -m http.server 8080
+     ```
+   - Open the URL in your browser and use **Sign Up** to create your personal account.
+
+## Import / Export Formats (CSV, Excel, PDF)
+
+Both pages support exporting the current filtered view to **CSV (`.csv`)**, **Excel (`.xlsx`)**, or **PDF (`.pdf`)**, and importing from **CSV**, **Excel (`.xlsx` / `.xls`)**, or **tabular PDF (`.pdf`)** using the same column order:
+
+- **Meetings CSV** (`date,activity_type,description,start_time,end_time,duration`):
+  - `date`: `YYYY-MM-DD`
+  - `start_time` / `end_time`: `HH:MM` (24-hour)
+  - `duration`: minutes (recomputed from `start_time` and `end_time` on import)
+- **Work Log CSV** (`date,day,location,check_in,check_out,break_minutes,total_hrs,net_hrs,task_title,description,status,remarks`):
+  - `date`: `YYYY-MM-DD`
+  - `location`: `Office` or `WFH`
+  - `check_in` / `check_out`: `HH:MM` (24-hour)
+  - `break_minutes`: integer >= 0
+  - `day`, `total_hrs`, `net_hrs`: recomputed automatically on import
+  - `status`: `Completed`, `In Progress`, `Pending`, `Cancelled`, or `Deferred`
