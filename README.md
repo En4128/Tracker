@@ -30,8 +30,8 @@ Personal Office Work Tracker built with vanilla HTML, CSS, JavaScript, and Supab
    - This creates the `meetings` and `work_log` tables and enables **Row Level Security (RLS)** so only the authenticated owner (`auth.uid() = user_id`) can read or write their rows.
 3. **Configure Credentials**:
    - Copy `.env.example` to `.env` (or `js/config.example.js` to `js/config.js`) — both `.env` and `js/config.js` are gitignored so your project URL and key are never pushed to GitHub.
-   - Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` to your project's URL and `anon` public key (found in **Project Settings -> API**).
-   - Note: When using `.env` locally, serve with a server that allows reading `.env` (such as `python -m http.server 8080` or VS Code Live Server); some static servers like `npx serve` hide dotfiles by default, in which case use `js/config.js`.
+   - Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `.env` to your project's URL and `anon` public key (found in **Project Settings -> API**).
+   - Run `node scripts/sync-env.js` to generate `js/config.js` from `.env` (recommended, as it works across `file://`, `npx serve`, Live Server, and all static servers; if `js/config.js` is not generated, `auth.js` will also attempt to fetch `.env` directly when served by a server that allows dotfiles such as `python -m http.server 8080`).
 4. **Configure Auth Redirect URL (for Password Reset)**:
    - In Supabase Dashboard -> **Authentication -> URL Configuration**, add your local URL (e.g. `http://localhost:5500` or `http://127.0.0.1:8080`) to **Redirect URLs**.
 5. **Run Locally**:
