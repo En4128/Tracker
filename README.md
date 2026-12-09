@@ -43,6 +43,15 @@ Personal Office Work Tracker built with vanilla HTML, CSS, JavaScript, and Supab
      ```
    - Open the URL in your browser and use **Sign Up** to create your personal account.
 
+## Deploying to GitHub Pages
+
+1. In your GitHub repository, go to **Settings -> Pages** and set **Source** to **GitHub Actions**.
+2. Go to **Settings -> Secrets and variables -> Actions** and add two repository secrets (using the values from your `.env`):
+   - `SUPABASE_URL`
+   - `SUPABASE_ANON_KEY`
+3. In Supabase Dashboard -> **Authentication -> URL Configuration**, add your GitHub Pages URL (e.g. `https://<username>.github.io/<repo>/`) to **Site URL** / **Redirect URLs**.
+4. Push to `main` (or `master`) — `.github/workflows/deploy.yml` generates `js/config.js` from those secrets during build and deploys to GitHub Pages without exposing `.env` or `js/config.js` in GitHub.
+
 ## Import / Export Formats (CSV, Excel, PDF)
 
 Both pages support exporting the current filtered view to **CSV (`.csv`)**, **Excel (`.xlsx`)**, or **PDF (`.pdf`)**, and importing from **CSV**, **Excel (`.xlsx` / `.xls`)**, or **tabular PDF (`.pdf`)** using the same column order:
