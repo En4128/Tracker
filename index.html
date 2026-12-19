@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Office Work Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -26,8 +29,10 @@
        PAGE 0: LOGIN / AUTH VIEW
        ======================================================================= -->
   <main id="auth-view" class="auth-wrapper">
+    <div class="auth-ambient" aria-hidden="true"></div>
     <div class="auth-card">
       <div class="auth-header">
+        <span class="auth-badge">Personal Studio Ledger</span>
         <h1>Office Tracker</h1>
         <p class="muted">Personal Meeting &amp; Working Time Logs</p>
       </div>
@@ -138,6 +143,7 @@
       <section id="page-meetings" class="page-section">
         <div class="page-header">
           <div>
+            <span class="page-eyebrow">Session Cadence</span>
             <h2>Meeting Tracker</h2>
             <p class="muted small">Log meetings, discussions, migrations, and documentation time.</p>
           </div>
@@ -281,6 +287,7 @@
       <section id="page-worklog" class="page-section hidden">
         <div class="page-header">
           <div>
+            <span class="page-eyebrow">Daily Attendance &amp; Output</span>
             <h2>Working Time Tracker</h2>
             <p class="muted small">Track daily check-in/out, breaks, net hours, and task status.</p>
           </div>
