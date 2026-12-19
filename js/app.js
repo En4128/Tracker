@@ -16,6 +16,10 @@
 
     document.getElementById('page-meetings').classList.toggle('hidden', tabName !== 'meetings');
     document.getElementById('page-worklog').classList.toggle('hidden', tabName !== 'worklog');
+
+    if (window.scrollY > 40) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }
 
   function bindNavTabs() {

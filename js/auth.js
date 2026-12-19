@@ -149,11 +149,18 @@
     }
   }
 
+  function hideInitialLoader() {
+    const loader = document.getElementById('app-loader');
+    if (loader) loader.classList.add('hidden');
+  }
+
   function updateUIForSession(session) {
     currentSession = session || null;
     const authView = document.getElementById('auth-view');
     const appShell = document.getElementById('app-shell');
     const userEmailEl = document.getElementById('nav-user-email');
+
+    hideInitialLoader();
 
     if (currentSession && currentSession.user) {
       authView.classList.add('hidden');
@@ -174,16 +181,21 @@
     onAuthReadyCallback = onReady;
     bindAuthEvents();
 
-    if (!isConfigured()) {
-      await loadEnvConfig();
-    }
+    try {
+      if (!isConfigured()) {
+        await loadEnvConfig();
+      }
 
-    if (!isConfigured()) {
+      if (!isConfigured()) {
+        updateUIForSession(null);
+        return;
+      }
+
+      await startSupabaseAuth();
+    } catch (err) {
+      showError(err, 'Authentication initialization failed');
       updateUIForSession(null);
-      return;
     }
-
-    await startSupabaseAuth();
   }
 
   async function startSupabaseAuth() {
