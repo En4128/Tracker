@@ -143,7 +143,7 @@
         </div>
         <nav class="navbar-tabs" aria-label="Main navigation">
           <button type="button" class="nav-tab active" data-tab="meetings">Meeting Tracker</button>
-          <button type="button" class="nav-tab" data-tab="worklog">Working Time Tracker</button>
+          <button type="button" class="nav-tab" data-tab="worklog"> Daily Activity Tracker</button>
           <button type="button" class="nav-tab" data-tab="reminders">Reminder</button>
         </nav>
         <div class="navbar-actions">
@@ -335,12 +335,12 @@
             </div>
 
             <div class="field">
-              <label for="w-check-in">Check In</label>
+              <label for="w-check-in">Start Time</label>
               <input id="w-check-in" type="time" required />
             </div>
 
             <div class="field">
-              <label for="w-check-out">Check Out</label>
+              <label for="w-check-out">End Time</label>
               <input id="w-check-out" type="time" required />
             </div>
 
@@ -523,7 +523,8 @@
           <div>
             <span class="page-eyebrow">Scheduled Email &amp; Live Alerts</span>
             <h2>Reminder</h2>
-            <p class="muted small">Set a custom date, time, and minutes offset to receive email &amp; browser reminders to update your tracker.</p>
+            <p class="muted small">Set a custom date, time, and minutes offset to receive email &amp; browser reminders
+              to update your tracker.</p>
           </div>
         </div>
 
@@ -532,9 +533,12 @@
           <div class="card-header-row">
             <h3 class="card-title">Set Tracker Reminder</h3>
             <div class="preset-group" aria-label="Quick reminder presets">
-              <button type="button" class="btn btn-outline btn-sm r-preset-btn" data-preset-title="Update Meeting Tracker" data-preset-tracker="Meetings">Meeting Update</button>
-              <button type="button" class="btn btn-outline btn-sm r-preset-btn" data-preset-title="Update Working Time Tracker" data-preset-tracker="Work Log">Work Log Update</button>
-              <button type="button" class="btn btn-outline btn-sm r-preset-btn" data-preset-title="End-of-Day Tracker Sync" data-preset-tracker="Both">End-of-Day Sync</button>
+              <button type="button" class="btn btn-outline btn-sm r-preset-btn"
+                data-preset-title="Update Meeting Tracker" data-preset-tracker="Meetings">Meeting Update</button>
+              <button type="button" class="btn btn-outline btn-sm r-preset-btn"
+                data-preset-title="Update Working Time Tracker" data-preset-tracker="Work Log">Work Log Update</button>
+              <button type="button" class="btn btn-outline btn-sm r-preset-btn"
+                data-preset-title="End-of-Day Tracker Sync" data-preset-tracker="Both">End-of-Day Sync</button>
             </div>
           </div>
 
@@ -617,7 +621,8 @@
               <span id="r-next-badge" class="muted small"></span>
             </div>
             <div class="toolbar-group">
-              <button id="r-enable-notify-btn" type="button" class="btn btn-outline btn-sm">Enable Browser Alerts</button>
+              <button id="r-enable-notify-btn" type="button" class="btn btn-outline btn-sm">Enable Browser
+                Alerts</button>
               <button id="r-send-now-btn" type="button" class="btn btn-secondary btn-sm">Dispatch Due Emails</button>
             </div>
           </div>

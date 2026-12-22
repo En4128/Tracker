@@ -1,12 +1,22 @@
 // Supabase Edge Function: send-reminders
-// Deploy with: supabase functions deploy send-reminders
-// Set secrets: supabase secrets set RESEND_API_KEY=re_xxx REMINDER_FROM_EMAIL="Tracker <onboarding@resend.dev>" TRACKER_URL="https://<user>.github.io/<repo>/"
+// Supports Gmail/SMTP (SMTP_USER + SMTP_PASS) OR Resend (RESEND_API_KEY).
+// Can be invoked from the UI ("Dispatch Due Emails") or scheduled every minute via Supabase pg_cron + pg_net.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import nodemailer from 'npm:nodemailer@6';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type'
 };
+
+function escapeHtml(str: string): string {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 function addDaysISO(dateStr: string, days: number): string {
   const [y, m, d] = String(dateStr).split('-').map(Number);
@@ -31,21 +41,113 @@ function nextOccurrence(reminder: { remind_at: string; reminder_date: string; re
   return { nextDate: date, nextRemindAt: fire.toISOString() };
 }
 
+function buildEmail(r: Record<string, string>, trackerUrl: string) {
+  const trackerLabel =
+    r.tracker_type === 'Meetings'
+      ? 'Meeting Tracker'
+      : r.tracker_type === 'Work Log'
+        ? 'Working Time Tracker'
+        : 'Meeting & Working Time Trackers';
+
+  const timeShort = String(r.reminder_time || '').slice(0, 5);
+  const subject = `[Office Work Tracker] Reminder: ${r.title}`;
+  const text = [
+    `Hi,`,
+    ``,
+    `This is your scheduled reminder to update your ${trackerLabel}.`,
+    ``,
+    `Reminder: ${r.title}`,
+    `Date & Time: ${r.reminder_date} at ${timeShort}`,
+    r.notes ? `Notes: ${r.notes}` : '',
+    trackerUrl ? `Open Tracker: ${trackerUrl}` : '',
+    ``,
+    `— Office Work Tracker`
+  ]
+    .filter((line, idx, arr) => !(line === '' && arr[idx - 1] === ''))
+    .join('\n');
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background:#f6f2ea; padding:24px; color:#2c3831;">
+      <div style="max-width:540px; margin:0 auto; background:#fffdf9; border:1px solid #e3dacb; border-radius:14px; padding:24px;">
+        <div style="font-size:12px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#c75b39; margin-bottom:6px;">
+          Office Work Tracker Reminder
+        </div>
+        <h2 style="margin:0 0 12px; font-size:20px; color:#2c3831;">${escapeHtml(r.title)}</h2>
+        <p style="margin:0 0 14px; line-height:1.5; color:#4f5b53;">
+          It's time to update your <strong>${escapeHtml(trackerLabel)}</strong>.
+        </p>
+        <div style="background:#f3ede2; border:1px solid #e3dacb; border-radius:10px; padding:12px 14px; margin-bottom:16px; font-size:14px;">
+          <div><strong>Scheduled:</strong> ${escapeHtml(r.reminder_date)} at ${escapeHtml(timeShort)}</div>
+          ${r.notes ? `<div style="margin-top:6px;"><strong>Notes:</strong> ${escapeHtml(r.notes)}</div>` : ''}
+        </div>
+        ${
+          trackerUrl
+            ? `<a href="${escapeHtml(trackerUrl)}" style="display:inline-block; background:#2a6f5b; color:#ffffff; text-decoration:none; font-weight:600; padding:10px 18px; border-radius:8px;">Open Tracker</a>`
+            : ''
+        }
+      </div>
+    </div>
+  `;
+
+  return { subject, text, html };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
-    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-    const resendKey = Deno.env.get('RESEND_API_KEY') ?? '';
-    const fromEmail = Deno.env.get('REMINDER_FROM_EMAIL') ?? 'Office Work Tracker <onboarding@resend.dev>';
-    const trackerUrl = Deno.env.get('TRACKER_URL') ?? '';
+    const supabaseUrl = (Deno.env.get('SUPABASE_URL') ?? '').trim();
+    const serviceKey = (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '').trim();
+    const smtpUser = (Deno.env.get('SMTP_USER') ?? '').trim();
+    const smtpPass = (Deno.env.get('SMTP_PASS') ?? '').trim();
+    const smtpHost = (Deno.env.get('SMTP_HOST') ?? 'smtp.gmail.com').trim();
+    const smtpPort = Number(Deno.env.get('SMTP_PORT') ?? 465);
+    const resendKey = (Deno.env.get('RESEND_API_KEY') ?? '').trim();
+    const trackerUrl = (Deno.env.get('TRACKER_URL') ?? '').trim();
 
-    if (!supabaseUrl || !serviceKey || !resendKey) {
+    if (!supabaseUrl || !serviceKey) {
       return new Response(
-        JSON.stringify({ error: 'Missing SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, or RESEND_API_KEY.' }),
+        JSON.stringify({ error: 'Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY.' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    let sendMail: ((msg: { to: string; subject: string; text: string; html: string }) => Promise<void>) | null = null;
+
+    if (smtpUser && smtpPass) {
+      const cleanPass = smtpHost.includes('gmail') ? smtpPass.replace(/\s+/g, '') : smtpPass;
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpPort === 465,
+        auth: { user: smtpUser, pass: cleanPass }
+      });
+      const from = (Deno.env.get('REMINDER_FROM_EMAIL') ?? smtpUser).trim();
+      sendMail = async ({ to, subject, text, html }) => {
+        await transporter.sendMail({ from, to, subject, text, html });
+      };
+    } else if (resendKey) {
+      const from = (Deno.env.get('REMINDER_FROM_EMAIL') ?? 'Office Work Tracker <onboarding@resend.dev>').trim();
+      sendMail = async ({ to, subject, text, html }) => {
+        const res = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${resendKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ from, to: [to], subject, text, html })
+        });
+        if (!res.ok) {
+          throw new Error(`Resend API ${res.status}: ${await res.text()}`);
+        }
+      };
+    }
+
+    if (!sendMail) {
+      return new Response(
+        JSON.stringify({ error: 'Set SMTP_USER + SMTP_PASS or RESEND_API_KEY in Edge Function secrets.' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -80,36 +182,15 @@ Deno.serve(async (req) => {
 
     let sent = 0;
     for (const r of due ?? []) {
-      const timeShort = String(r.reminder_time || '').slice(0, 5);
-      const text = [
-        `Reminder: ${r.title}`,
-        `Tracker: ${r.tracker_type}`,
-        `Scheduled: ${r.reminder_date} at ${timeShort}`,
-        r.notes ? `Notes: ${r.notes}` : '',
-        trackerUrl ? `Open Tracker: ${trackerUrl}` : ''
-      ].filter(Boolean).join('\n');
-
-      const emailRes = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${resendKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          from: fromEmail,
-          to: [r.email],
-          subject: `[Office Work Tracker] Reminder: ${r.title}`,
-          text
-        })
-      });
-
-      if (!emailRes.ok) {
-        const errTxt = await emailRes.text();
+      const mail = buildEmail(r, trackerUrl);
+      try {
+        await sendMail({ to: r.email, subject: mail.subject, text: mail.text, html: mail.html });
+      } catch (mailErr) {
         await admin
           .from('reminders')
           .update({
             status: r.repeat_rule === 'once' ? 'Failed' : 'Scheduled',
-            last_error: errTxt.slice(0, 500)
+            last_error: String((mailErr as Error).message || mailErr).slice(0, 500)
           })
           .eq('id', r.id);
         continue;

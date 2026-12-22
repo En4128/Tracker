@@ -204,6 +204,9 @@
 
         const isPaused = row.status === 'Paused';
         const toggleLabel = isPaused ? 'Resume' : 'Pause';
+        const isDue = row.status === 'Scheduled' && new Date(row.remind_at).getTime() <= Date.now();
+        const displayStatus = isDue ? 'Due (Pending)' : row.status;
+        const badgeCls = isDue ? 'badge-pending' : statusBadgeClass(row.status);
         const errorHint = row.last_error ? ` title="${escapeHtml(row.last_error)}"` : '';
 
         return `
@@ -219,7 +222,7 @@
             <td>${escapeHtml(formatLocalDateTime(row.remind_at))}</td>
             <td>${escapeHtml(REPEAT_LABELS[row.repeat_rule] || row.repeat_rule)}</td>
             <td>${escapeHtml(row.email)}</td>
-            <td><span class="badge ${statusBadgeClass(row.status)}"${errorHint}>${escapeHtml(row.status)}</span></td>
+            <td><span class="badge ${badgeCls}"${errorHint}>${escapeHtml(displayStatus)}</span></td>
             <td class="col-actions">
               <div class="row-actions">
                 <button type="button" class="btn btn-outline btn-sm" data-action="toggle">${toggleLabel}</button>
@@ -468,12 +471,14 @@
 
   function checkDueRemindersInBrowser() {
     const now = Date.now();
+    let hasNewlyDue = false;
     for (const r of reminders) {
       if (r.status !== 'Scheduled') continue;
       const fireMs = new Date(r.remind_at).getTime();
       const sessionKey = `${r.id}:${r.remind_at}`;
       if (!Number.isNaN(fireMs) && fireMs <= now && !firedInSession.has(sessionKey)) {
         firedInSession.add(sessionKey);
+        hasNewlyDue = true;
         const msg = `Reminder: ${r.title} (${trackerLabel(r.tracker_type)})`;
         showSuccess(msg);
 
@@ -486,6 +491,24 @@
             // Ignore browser Notification constructor errors
           }
         }
+      }
+    }
+
+    if (hasNewlyDue) {
+      renderTable();
+      // If the optional Edge Function is deployed, trigger email delivery immediately.
+      try {
+        const client = getClient();
+        client.functions
+          .invoke('send-reminders', { body: { userOnly: true } })
+          .then(({ data, error }) => {
+            if (!error && data && Number(data.sent) > 0) {
+              loadReminders();
+            }
+          })
+          .catch(() => {});
+      } catch {
+        // Ignore if client/function is unavailable
       }
     }
   }

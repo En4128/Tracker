@@ -2,7 +2,7 @@ name: Dispatch Tracker Reminders
 
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '* * * * *'
   push:
     branches:
       - main
