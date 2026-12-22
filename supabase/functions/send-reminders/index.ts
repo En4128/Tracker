@@ -1,8 +1,17 @@
 // Supabase Edge Function: send-reminders
 // Supports Gmail/SMTP (SMTP_USER + SMTP_PASS) OR Resend (RESEND_API_KEY).
 // Can be invoked from the UI ("Dispatch Due Emails") or scheduled every minute via Supabase pg_cron + pg_net.
+// @ts-ignore Deno resolves URL imports at runtime
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+// @ts-ignore Deno resolves npm: specifiers at runtime
 import nodemailer from 'npm:nodemailer@6';
+
+interface DenoRuntime {
+  serve: (handler: (req: Request) => Response | Promise<Response>) => void;
+  env: { get: (key: string) => string | undefined };
+}
+
+const denoRuntime = (globalThis as unknown as { Deno: DenoRuntime }).Deno;
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -92,20 +101,20 @@ function buildEmail(r: Record<string, string>, trackerUrl: string) {
   return { subject, text, html };
 }
 
-Deno.serve(async (req) => {
+denoRuntime.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
 
   try {
-    const supabaseUrl = (Deno.env.get('SUPABASE_URL') ?? '').trim();
-    const serviceKey = (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '').trim();
-    const smtpUser = (Deno.env.get('SMTP_USER') ?? '').trim();
-    const smtpPass = (Deno.env.get('SMTP_PASS') ?? '').trim();
-    const smtpHost = (Deno.env.get('SMTP_HOST') ?? 'smtp.gmail.com').trim();
-    const smtpPort = Number(Deno.env.get('SMTP_PORT') ?? 465);
-    const resendKey = (Deno.env.get('RESEND_API_KEY') ?? '').trim();
-    const trackerUrl = (Deno.env.get('TRACKER_URL') ?? '').trim();
+    const supabaseUrl = (denoRuntime.env.get('SUPABASE_URL') ?? '').trim();
+    const serviceKey = (denoRuntime.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '').trim();
+    const smtpUser = (denoRuntime.env.get('SMTP_USER') ?? '').trim();
+    const smtpPass = (denoRuntime.env.get('SMTP_PASS') ?? '').trim();
+    const smtpHost = (denoRuntime.env.get('SMTP_HOST') ?? 'smtp.gmail.com').trim();
+    const smtpPort = Number(denoRuntime.env.get('SMTP_PORT') ?? 465);
+    const resendKey = (denoRuntime.env.get('RESEND_API_KEY') ?? '').trim();
+    const trackerUrl = (denoRuntime.env.get('TRACKER_URL') ?? '').trim();
 
     if (!supabaseUrl || !serviceKey) {
       return new Response(
@@ -124,12 +133,12 @@ Deno.serve(async (req) => {
         secure: smtpPort === 465,
         auth: { user: smtpUser, pass: cleanPass }
       });
-      const from = (Deno.env.get('REMINDER_FROM_EMAIL') ?? smtpUser).trim();
+      const from = (denoRuntime.env.get('REMINDER_FROM_EMAIL') ?? smtpUser).trim();
       sendMail = async ({ to, subject, text, html }) => {
         await transporter.sendMail({ from, to, subject, text, html });
       };
     } else if (resendKey) {
-      const from = (Deno.env.get('REMINDER_FROM_EMAIL') ?? 'Office Work Tracker <onboarding@resend.dev>').trim();
+      const from = (denoRuntime.env.get('REMINDER_FROM_EMAIL') ?? 'Office Work Tracker <onboarding@resend.dev>').trim();
       sendMail = async ({ to, subject, text, html }) => {
         const res = await fetch('https://api.resend.com/emails', {
           method: 'POST',
