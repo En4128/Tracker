@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -8,7 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -21,8 +24,10 @@
   <script defer src="js/auth.js"></script>
   <script defer src="js/meetings.js"></script>
   <script defer src="js/worklog.js"></script>
+  <script defer src="js/reminders.js"></script>
   <script defer src="js/app.js"></script>
 </head>
+
 <body>
   <!-- Global Toast / Error Alerts -->
   <div id="global-alerts" class="alerts-container" aria-live="polite"></div>
@@ -58,7 +63,8 @@
           </div>
           <div class="field">
             <label for="signin-password">Password</label>
-            <input id="signin-password" type="password" autocomplete="current-password" required placeholder="••••••••" />
+            <input id="signin-password" type="password" autocomplete="current-password" required
+              placeholder="••••••••" />
           </div>
           <button id="btn-signin" type="submit" class="btn btn-primary btn-full">Sign In</button>
         </form>
@@ -138,6 +144,7 @@
         <nav class="navbar-tabs" aria-label="Main navigation">
           <button type="button" class="nav-tab active" data-tab="meetings">Meeting Tracker</button>
           <button type="button" class="nav-tab" data-tab="worklog">Working Time Tracker</button>
+          <button type="button" class="nav-tab" data-tab="reminders">Reminder</button>
         </nav>
         <div class="navbar-actions">
           <span id="nav-user-email" class="user-email muted"></span>
@@ -259,7 +266,9 @@
               </div>
               <label class="btn btn-outline btn-sm file-btn">
                 Import (CSV / Excel / PDF)
-                <input id="m-import-file" type="file" accept=".csv,.xlsx,.xls,.pdf,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="sr-only" />
+                <input id="m-import-file" type="file"
+                  accept=".csv,.xlsx,.xls,.pdf,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                  class="sr-only" />
               </label>
             </div>
           </div>
@@ -418,7 +427,9 @@
               </div>
               <label class="btn btn-outline btn-sm file-btn">
                 Import (CSV / Excel / PDF)
-                <input id="w-import-file" type="file" accept=".csv,.xlsx,.xls,.pdf,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="sr-only" />
+                <input id="w-import-file" type="file"
+                  accept=".csv,.xlsx,.xls,.pdf,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                  class="sr-only" />
               </label>
             </div>
           </div>
@@ -503,11 +514,141 @@
           </div>
         </div>
       </section>
+
+      <!-- ===================================================================
+           PAGE 3: REMINDER
+           =================================================================== -->
+      <section id="page-reminders" class="page-section hidden">
+        <div class="page-header">
+          <div>
+            <span class="page-eyebrow">Scheduled Email &amp; Live Alerts</span>
+            <h2>Reminder</h2>
+            <p class="muted small">Set a custom date, time, and minutes offset to receive email &amp; browser reminders to update your tracker.</p>
+          </div>
+        </div>
+
+        <!-- Schedule Reminder Form -->
+        <div class="card">
+          <div class="card-header-row">
+            <h3 class="card-title">Set Tracker Reminder</h3>
+            <div class="preset-group" aria-label="Quick reminder presets">
+              <button type="button" class="btn btn-outline btn-sm r-preset-btn" data-preset-title="Update Meeting Tracker" data-preset-tracker="Meetings">Meeting Update</button>
+              <button type="button" class="btn btn-outline btn-sm r-preset-btn" data-preset-title="Update Working Time Tracker" data-preset-tracker="Work Log">Work Log Update</button>
+              <button type="button" class="btn btn-outline btn-sm r-preset-btn" data-preset-title="End-of-Day Tracker Sync" data-preset-tracker="Both">End-of-Day Sync</button>
+            </div>
+          </div>
+
+          <form id="reminder-form" class="grid-form" novalidate>
+            <div class="field field-span-2">
+              <label for="r-title">Reminder Title</label>
+              <input id="r-title" type="text" required placeholder="e.g. Update today's work log & meetings" />
+            </div>
+
+            <div class="field">
+              <label for="r-tracker-type">Tracker to Update</label>
+              <select id="r-tracker-type" required>
+                <option value="Both">Both Trackers</option>
+                <option value="Meetings">Meeting Tracker</option>
+                <option value="Work Log">Working Time Tracker</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="r-date">Date</label>
+              <input id="r-date" type="date" required />
+            </div>
+
+            <div class="field">
+              <label for="r-time">Time (Hour &amp; Min)</label>
+              <input id="r-time" type="time" required />
+            </div>
+
+            <div class="field">
+              <label for="r-lead-mins">Remind Before (min)</label>
+              <input id="r-lead-mins" type="number" min="0" max="1440" step="1" value="0" required />
+            </div>
+
+            <div class="field">
+              <label>Email Fires At (Auto)</label>
+              <div id="r-fire-preview" class="readonly-pill">—</div>
+            </div>
+
+            <div class="field">
+              <label for="r-repeat">Repeat</label>
+              <select id="r-repeat" required>
+                <option value="once">One-time</option>
+                <option value="daily">Daily</option>
+                <option value="weekdays">Weekdays (Mon–Fri)</option>
+                <option value="weekly">Weekly</option>
+              </select>
+            </div>
+
+            <div class="field field-span-2">
+              <label for="r-email">Send Email To</label>
+              <input id="r-email" type="email" required placeholder="you@example.com" />
+            </div>
+
+            <div class="field field-span-2">
+              <label for="r-notes">Notes (Included in Email)</label>
+              <input id="r-notes" type="text" placeholder="Optional note, e.g. Log client standup and check-out time" />
+            </div>
+
+            <div class="form-actions field-span-full">
+              <div id="r-form-error" class="inline-error hidden" role="alert"></div>
+              <button id="r-submit-btn" type="submit" class="btn btn-primary">Save Reminder</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Reminders List & Controls -->
+        <div class="card">
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <label class="inline-label">
+                <span>Status</span>
+                <select id="r-filter-status" class="compact-input">
+                  <option value="ALL">All</option>
+                  <option value="Scheduled">Scheduled</option>
+                  <option value="Sent">Sent</option>
+                  <option value="Paused">Paused</option>
+                  <option value="Failed">Failed</option>
+                </select>
+              </label>
+              <span id="r-next-badge" class="muted small"></span>
+            </div>
+            <div class="toolbar-group">
+              <button id="r-enable-notify-btn" type="button" class="btn btn-outline btn-sm">Enable Browser Alerts</button>
+              <button id="r-send-now-btn" type="button" class="btn btn-secondary btn-sm">Dispatch Due Emails</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Tracker</th>
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>Before</th>
+                  <th>Fires At</th>
+                  <th>Repeat</th>
+                  <th>Recipient</th>
+                  <th>Status</th>
+                  <th class="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="r-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
   <!-- Confirmation Modal for Deletes -->
-  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="confirm-modal-title">
     <div class="modal-card">
       <h3 id="confirm-modal-title">Confirm Delete</h3>
       <p id="confirm-modal-message" class="muted"></p>
@@ -518,4 +659,5 @@
     </div>
   </div>
 </body>
+
 </html>

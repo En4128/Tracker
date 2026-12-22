@@ -18,7 +18,11 @@ Personal Office Work Tracker built with vanilla HTML, CSS, JavaScript, and Supab
   - Auto-generated Weekly Summary (per-day Office/WFH/Combined net hours, breaks, task counts by status).
   - Auto-generated Monthly Report KPI table (Days Logged, Total Net Hours, Tasks Completed, Tasks Pending, Total Break Hrs, Avg Net Hrs/Day split by Office / WFH / Combined).
   - Export (CSV, Excel `.xlsx`, PDF) and Import (CSV, Excel `.xlsx`/`.xls`, PDF).
-- **UI**: Light & dark mode via `prefers-color-scheme`, responsive desktop & mobile layout.
+- **Reminder (Scheduled Email & Browser Alerts)**:
+  - Schedule one-time or recurring (`Daily`, `Weekdays`, `Weekly`) reminders with manual `Date`, `Time` (hour & minute), and `Remind Before (min)` offset for Meeting Tracker, Working Time Tracker, or Both.
+  - Inline Edit, Pause/Resume, and Delete (with confirmation), plus live browser notifications while open.
+  - Automated email delivery via GitHub Actions cron (`.github/workflows/reminders.yml`) using Gmail/SMTP or Resend, or via the optional Supabase Edge Function (`supabase/functions/send-reminders`).
+- **UI**: Light-only "Sunlit Architectural Ledger" theme with smooth scrolling, touch-friendly targets, and responsive desktop & mobile layout.
 
 ## Setup Instructions
 
@@ -27,7 +31,7 @@ Personal Office Work Tracker built with vanilla HTML, CSS, JavaScript, and Supab
 2. **Run the Database Schema**:
    - Open the **SQL Editor** in your Supabase dashboard.
    - Copy and run the contents of `supabase/schema.sql`.
-   - This creates the `meetings` and `work_log` tables and enables **Row Level Security (RLS)** so only the authenticated owner (`auth.uid() = user_id`) can read or write their rows.
+   - This creates the `meetings`, `work_log`, and `reminders` tables and enables **Row Level Security (RLS)** so only the authenticated owner (`auth.uid() = user_id`) can read or write their rows.
 3. **Configure Credentials**:
    - Copy `.env.example` to `.env` (or `js/config.example.js` to `js/config.js`) — both `.env` and `js/config.js` are gitignored so your project URL and key are never pushed to GitHub.
    - Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `.env` to your project's URL and `anon` public key (found in **Project Settings -> API**).
@@ -51,6 +55,14 @@ Personal Office Work Tracker built with vanilla HTML, CSS, JavaScript, and Supab
    - `SUPABASE_ANON_KEY`
 3. In Supabase Dashboard -> **Authentication -> URL Configuration**, add your GitHub Pages URL (e.g. `https://<username>.github.io/<repo>/`) to **Site URL** / **Redirect URLs**.
 4. Push to `main` (or `master`) — `.github/workflows/deploy.yml` generates `js/config.js` from those secrets during build and deploys to GitHub Pages without exposing `.env` or `js/config.js` in GitHub.
+
+### Enabling Reminder Emails (GitHub Actions)
+
+`.github/workflows/reminders.yml` checks `public.reminders` every 5 minutes and sends due reminder emails. Add these Repository Secrets under **Settings -> Secrets and variables -> Actions**:
+- `SUPABASE_SERVICE_ROLE_KEY` (found in Supabase Dashboard -> **Project Settings -> API Keys**: either create/copy a **Secret key** starting with `sb_secret_...`, or copy `service_role` under the **Legacy anon, service_role API keys** tab)
+- Email provider (choose one):
+  - **Gmail / SMTP**: `SMTP_USER` (your Gmail address) and `SMTP_PASS` (a 16-character Gmail App Password; optionally `SMTP_HOST` / `SMTP_PORT` for non-Gmail SMTP)
+  - **Resend**: `RESEND_API_KEY` (and optionally `REMINDER_FROM_EMAIL`)
 
 ## Import / Export Formats (CSV, Excel, PDF)
 

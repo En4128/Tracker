@@ -16,6 +16,8 @@
 
     document.getElementById('page-meetings').classList.toggle('hidden', tabName !== 'meetings');
     document.getElementById('page-worklog').classList.toggle('hidden', tabName !== 'worklog');
+    const remindersPage = document.getElementById('page-reminders');
+    if (remindersPage) remindersPage.classList.toggle('hidden', tabName !== 'reminders');
 
     if (window.scrollY > 40) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -40,7 +42,8 @@
       switchTab('meetings');
       await Promise.all([
         window.MeetingsPage.loadMeetings(),
-        window.WorklogPage.loadWorklog()
+        window.WorklogPage.loadWorklog(),
+        window.RemindersPage.loadReminders(session)
       ]);
     }
   }
@@ -49,6 +52,7 @@
     bindNavTabs();
     window.MeetingsPage.init();
     window.WorklogPage.init();
+    window.RemindersPage.init();
     window.TrackerAuth.initAuth(onAuthenticated);
   });
 })();

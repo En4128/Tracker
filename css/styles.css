@@ -577,10 +577,21 @@ label.file-btn {
   animation: fadeUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.page-section:not(.hidden) .card:nth-child(2) { animation-delay: 0.04s; }
-.page-section:not(.hidden) .card:nth-child(3) { animation-delay: 0.08s; }
-.page-section:not(.hidden) .card:nth-child(4) { animation-delay: 0.12s; }
-.page-section:not(.hidden) .card:nth-child(5) { animation-delay: 0.16s; }
+.page-section:not(.hidden) .card:nth-child(2) {
+  animation-delay: 0.04s;
+}
+
+.page-section:not(.hidden) .card:nth-child(3) {
+  animation-delay: 0.08s;
+}
+
+.page-section:not(.hidden) .card:nth-child(4) {
+  animation-delay: 0.12s;
+}
+
+.page-section:not(.hidden) .card:nth-child(5) {
+  animation-delay: 0.16s;
+}
 
 .card-title {
   margin: 0 0 1.05rem;
@@ -982,6 +993,36 @@ label.file-btn {
   border-color: #ddd5c7;
 }
 
+.badge-scheduled {
+  background: #e8f1fb;
+  color: #215a9c;
+  border-color: #c8def7;
+}
+
+.badge-sent {
+  background: #e7f5ed;
+  color: #226b44;
+  border-color: #bde4ce;
+}
+
+.badge-paused {
+  background: #fef5df;
+  color: #965b10;
+  border-color: #f4d996;
+}
+
+.badge-failed {
+  background: #fdecec;
+  color: #a43232;
+  border-color: #f6c2c2;
+}
+
+.preset-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
 /* Modal — Warm Frosted Veil (No Dark Backdrop) */
 .modal-backdrop {
   position: fixed;
@@ -1025,6 +1066,7 @@ label.file-btn {
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -1036,6 +1078,7 @@ label.file-btn {
     opacity: 0;
     transform: translateX(14px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -1052,6 +1095,7 @@ label.file-btn {
   html {
     scroll-behavior: auto;
   }
+
   *,
   *::before,
   *::after {
@@ -1062,6 +1106,7 @@ label.file-btn {
 
 /* Smooth Touch Targets on Touch Devices */
 @media (pointer: coarse) {
+
   .btn,
   .nav-tab,
   .field input,
@@ -1069,10 +1114,12 @@ label.file-btn {
   .compact-input {
     min-height: 44px;
   }
+
   .btn-sm {
     min-height: 38px;
     padding: 0.45rem 0.85rem;
   }
+
   .sort-btn {
     min-height: 36px;
   }
@@ -1083,15 +1130,18 @@ label.file-btn {
   .navbar-inner {
     padding: 0.65rem 1rem;
   }
+
   .navbar-tabs {
     order: 3;
     width: 100%;
     justify-content: center;
   }
+
   .nav-tab {
     flex: 1 1 auto;
     text-align: center;
   }
+
   .container {
     padding: 1.15rem 1rem calc(2rem + env(safe-area-inset-bottom));
   }
@@ -1101,46 +1151,59 @@ label.file-btn {
   .field-span-2 {
     grid-column: span 1;
   }
+
   .user-email {
     display: none;
   }
+
   .auth-wrapper {
     padding: 1.25rem 0.9rem calc(1.5rem + env(safe-area-inset-bottom));
   }
+
   .auth-card {
     padding: 1.75rem 1.25rem 1.5rem;
   }
+
   .field input,
   .field select,
   .compact-input,
   .table-input {
     font-size: 16px;
   }
+
   .toolbar {
     align-items: stretch;
   }
+
   .toolbar-group {
     width: 100%;
   }
+
   .inline-label {
     flex: 1 1 130px;
     justify-content: space-between;
   }
+
   .export-group {
     flex: 1 1 auto;
   }
+
   .export-group .compact-input {
     flex: 1 1 auto;
   }
+
   .form-actions {
     justify-content: stretch;
   }
+
   .form-actions .btn {
     width: 100%;
   }
+
   .container {
     padding: 1rem 0.85rem calc(2rem + env(safe-area-inset-bottom));
   }
+
   .card {
     padding: 1.05rem;
     border-radius: 14px;
