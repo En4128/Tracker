@@ -109,11 +109,12 @@ async function createSender() {
     const { default: nodemailer } = await import('nodemailer');
     const host = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
     const port = Number(process.env.SMTP_PORT || 465);
+    const cleanPass = host.includes('gmail') ? smtpPass.replace(/\s+/g, '') : smtpPass;
     const transporter = nodemailer.createTransport({
       host,
       port,
       secure: port === 465,
-      auth: { user: smtpUser, pass: smtpPass }
+      auth: { user: smtpUser, pass: cleanPass }
     });
     const from = (process.env.REMINDER_FROM_EMAIL || smtpUser).trim();
     return async ({ to, subject, text, html }) => {
@@ -148,14 +149,17 @@ async function main() {
   const trackerUrl = (process.env.TRACKER_URL || '').trim();
 
   if (!supabaseUrl || !serviceKey) {
-    console.log('Skipping reminder dispatch: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY not configured.');
-    return;
+    console.error(
+      'Missing Supabase secrets:',
+      [!supabaseUrl && 'SUPABASE_URL', !serviceKey && 'SUPABASE_SERVICE_ROLE_KEY'].filter(Boolean).join(', ')
+    );
+    process.exit(1);
   }
 
   const sendMail = await createSender();
   if (!sendMail) {
-    console.log('Skipping reminder dispatch: configure SMTP_USER + SMTP_PASS (or RESEND_API_KEY) in GitHub Secrets.');
-    return;
+    console.error('Missing email secrets: set SMTP_USER + SMTP_PASS (Gmail App Password) or RESEND_API_KEY in GitHub Secrets.');
+    process.exit(1);
   }
 
   const headers = {
